@@ -1,31 +1,48 @@
 blueprint:
-  name: Hue Dimmer Switch (ZHA)
+  name: Hue Dimmer Switch v2 (ZHA)
   description: >
-    Control lights with a Philips Hue Dimmer Switch (RWL020/RWL021/RWL022)
-    paired through ZHA. On turns lights on, Off turns them off, and the
-    up/down buttons change brightness by a step.
+    Philips Hue Dimmer Switch RWL022 paired through ZHA. Power button
+    toggles the lights, up/down change brightness (hold repeats), and the
+    Hue button cycles through your chosen scenes.
   domain: automation
   input:
     remote_device:
       name: Hue dimmer switch
       selector:
         device:
-          integration: zha
-          manufacturer: Signify Netherlands B.V.
+          filter:
+            - integration: zha
     target_lights:
       name: Lights
       selector:
         target:
           entity:
             domain: light
+    scenes:
+      name: Scenes for the Hue button
+      description: Scenes to cycle through, in order. Leave empty to disable the Hue button.
+      default: []
+      selector:
+        entity:
+          domain: scene
+          multiple: true
     brightness_step:
-      name: Brightness step (%)
+      name: Brightness step per press (%)
       default: 20
       selector:
         number:
           min: 5
           max: 50
           step: 5
+          mode: slider
+    hold_step:
+      name: Brightness step while holding (%)
+      default: 10
+      selector:
+        number:
+          min: 2
+          max: 30
+          step: 1
           mode: slider
     transition_time:
       name: Transition (seconds)
@@ -42,63 +59,60 @@ max: 10
 
 variables:
   step: !input brightness_step
+  hold: !input hold_step
   transition: !input transition_time
+  scene_list: !input scenes
+  command: "{{ trigger.event.data.command }}"
 
 triggers:
-  - trigger: device
-    domain: zha
-    device_id: !input remote_device
-    type: remote_button_short_press
-    subtype: turn_on
-    id: "on"
-  - trigger: device
-    domain: zha
-    device_id: !input remote_device
-    type: remote_button_short_press
-    subtype: dim_up
-    id: "up"
-  - trigger: device
-    domain: zha
-    device_id: !input remote_device
-    type: remote_button_short_press
-    subtype: dim_down
-    id: "down"
-  - trigger: device
-    domain: zha
-    device_id: !input remote_device
-    type: remote_button_short_press
-    subtype: turn_off
-    id: "off"
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input remote_device
 
 actions:
   - choose:
-      - conditions:
-          - condition: trigger
-            id: "on"
+      - alias: Power button toggles
+        conditions:
+          - condition: template
+            value_template: "{{ command == 'on_press' }}"
         sequence:
-          - action: light.turn_on
+          - action: light.toggle
             target: !input target_lights
-      - conditions:
-          - condition: trigger
-            id: "up"
-        sequence:
-          - action: light.turn_on
-            target: !input target_lights
-            data:
-              brightness_step_pct: "{{ step | int }}"
-              transition: "{{ transition | float }}"
-      - conditions:
-          - condition: trigger
-            id: "down"
+      - alias: Brightness up
+        conditions:
+          - condition: template
+            value_template: "{{ command in ['up_press', 'up_hold'] }}"
         sequence:
           - action: light.turn_on
             target: !input target_lights
             data:
-              brightness_step_pct: "{{ -1 * (step | int) }}"
+              brightness_step_pct: "{{ (step if command == 'up_press' else hold) | int }}"
               transition: "{{ transition | float }}"
-      - conditions:
-          - condition: trigger
-            id: "off"
+      - alias: Brightness down
+        conditions:
+          - condition: template
+            value_template: "{{ command in ['down_press', 'down_hold'] }}"
         sequence:
-          - action: light.turn_off
+          - action: light.turn_on
             target: !input target_lights
+            data:
+              brightness_step_pct: "{{ -1 * ((step if command == 'down_press' else hold) | int) }}"
+              transition: "{{ transition | float }}"
+      - alias: Hue button cycles scenes
+        conditions:
+          - condition: template
+            value_template: "{{ command == 'off_press' and scene_list | length > 0 }}"
+        sequence:
+          - action: scene.turn_on
+            target:
+              entity_id: >-
+                {%- set ns = namespace(idx=-1, latest='') -%}
+                {%- for s in scene_list -%}
+                  {%- set st = states(s) -%}
+                  {%- if st not in ['unknown', 'unavailable'] and st > ns.latest -%}
+                    {%- set ns.latest = st -%}
+                    {%- set ns.idx = loop.index0 -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {{ scene_list[(ns.idx + 1) % (scene_list | length)] }}
