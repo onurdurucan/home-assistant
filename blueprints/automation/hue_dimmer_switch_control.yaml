@@ -1,13 +1,17 @@
 blueprint:
-  name: Hue Dimmer Switch Control
-  description: On toggles lights, up and down change brightness by a step, off turns lights off.
+  name: Hue Dimmer Switch (ZHA)
+  description: >
+    Control lights with a Philips Hue Dimmer Switch (RWL020/RWL021/RWL022)
+    paired through ZHA. On turns lights on, Off turns them off, and the
+    up/down buttons change brightness by a step.
   domain: automation
   input:
-    hue_device:
-      name: Hue switch
+    remote_device:
+      name: Hue dimmer switch
       selector:
         device:
-          integration: hue
+          integration: zha
+          manufacturer: Signify Netherlands B.V.
     target_lights:
       name: Lights
       selector:
@@ -21,6 +25,16 @@ blueprint:
         number:
           min: 5
           max: 50
+          step: 5
+          mode: slider
+    transition_time:
+      name: Transition (seconds)
+      default: 0.3
+      selector:
+        number:
+          min: 0
+          max: 5
+          step: 0.1
           mode: slider
 
 mode: queued
@@ -28,60 +42,63 @@ max: 10
 
 variables:
   step: !input brightness_step
+  transition: !input transition_time
 
 triggers:
   - trigger: device
-    domain: hue
-    device_id: !input hue_device
-    type: initial_press
-    subtype: on_press
-    id: on
+    domain: zha
+    device_id: !input remote_device
+    type: remote_button_short_press
+    subtype: turn_on
+    id: "on"
   - trigger: device
-    domain: hue
-    device_id: !input hue_device
-    type: initial_press
-    subtype: up_press
-    id: up
+    domain: zha
+    device_id: !input remote_device
+    type: remote_button_short_press
+    subtype: dim_up
+    id: "up"
   - trigger: device
-    domain: hue
-    device_id: !input hue_device
-    type: initial_press
-    subtype: down_press
-    id: down
+    domain: zha
+    device_id: !input remote_device
+    type: remote_button_short_press
+    subtype: dim_down
+    id: "down"
   - trigger: device
-    domain: hue
-    device_id: !input hue_device
-    type: initial_press
-    subtype: off_press
-    id: off
+    domain: zha
+    device_id: !input remote_device
+    type: remote_button_short_press
+    subtype: turn_off
+    id: "off"
 
 actions:
   - choose:
       - conditions:
           - condition: trigger
-            id: on
+            id: "on"
         sequence:
-          - action: light.toggle
+          - action: light.turn_on
             target: !input target_lights
       - conditions:
           - condition: trigger
-            id: up
+            id: "up"
         sequence:
           - action: light.turn_on
             target: !input target_lights
             data:
               brightness_step_pct: "{{ step | int }}"
+              transition: "{{ transition | float }}"
       - conditions:
           - condition: trigger
-            id: down
+            id: "down"
         sequence:
           - action: light.turn_on
             target: !input target_lights
             data:
               brightness_step_pct: "{{ -1 * (step | int) }}"
+              transition: "{{ transition | float }}"
       - conditions:
           - condition: trigger
-            id: off
+            id: "off"
         sequence:
           - action: light.turn_off
             target: !input target_lights
