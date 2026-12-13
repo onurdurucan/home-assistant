@@ -1,0 +1,87 @@
+blueprint:
+  name: Hue Dimmer Switch Control
+  description: On toggles lights, up and down change brightness by a step, off turns lights off.
+  domain: automation
+  input:
+    hue_device:
+      name: Hue switch
+      selector:
+        device:
+          integration: hue
+    target_lights:
+      name: Lights
+      selector:
+        target:
+          entity:
+            domain: light
+    brightness_step:
+      name: Brightness step (%)
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 50
+          mode: slider
+
+mode: queued
+max: 10
+
+variables:
+  step: !input brightness_step
+
+triggers:
+  - trigger: device
+    domain: hue
+    device_id: !input hue_device
+    type: initial_press
+    subtype: on_press
+    id: on
+  - trigger: device
+    domain: hue
+    device_id: !input hue_device
+    type: initial_press
+    subtype: up_press
+    id: up
+  - trigger: device
+    domain: hue
+    device_id: !input hue_device
+    type: initial_press
+    subtype: down_press
+    id: down
+  - trigger: device
+    domain: hue
+    device_id: !input hue_device
+    type: initial_press
+    subtype: off_press
+    id: off
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: on
+        sequence:
+          - action: light.toggle
+            target: !input target_lights
+      - conditions:
+          - condition: trigger
+            id: up
+        sequence:
+          - action: light.turn_on
+            target: !input target_lights
+            data:
+              brightness_step_pct: "{{ step | int }}"
+      - conditions:
+          - condition: trigger
+            id: down
+        sequence:
+          - action: light.turn_on
+            target: !input target_lights
+            data:
+              brightness_step_pct: "{{ -1 * (step | int) }}"
+      - conditions:
+          - condition: trigger
+            id: off
+        sequence:
+          - action: light.turn_off
+            target: !input target_lights
