@@ -1,1 +1,65 @@
 # home-assistant
+
+Home Assistant blueprints, plus a Django, Vue and Inertia web app.
+
+## Set up
+
+Needs [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer.
+
+```bash
+cp .env.example .env    # then fill in the values
+uv sync
+npm install
+npm run build
+uv run manage.py migrate
+```
+
+## Develop
+
+```bash
+npm run watch                 # terminal 1: rebuilds the Vue files when they change
+uv run manage.py runserver    # terminal 2: http://localhost:8000
+```
+
+Django is the only server. Vite just builds files into `frontend/dist`, so refresh the browser to
+see a change.
+
+## Run in production
+
+Set `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS` in `.env`, then:
+
+```bash
+npm ci && npm run build
+uv sync --no-dev
+uv run --no-dev manage.py migrate
+uv run --no-dev manage.py collectstatic --noinput
+uv run --no-dev gunicorn config.wsgi --bind 127.0.0.1:8000
+```
+
+Pages have no login yet. Add one before making the app reachable from other devices.
+
+## Check
+
+```bash
+uv run manage.py test
+uv run ruff check . && uv run ruff format --check .
+```
+
+## Release
+
+[python-semantic-release](https://python-semantic-release.readthedocs.io/) works out the version from
+commit messages, then updates `pyproject.toml`, `uv.lock` and `CHANGELOG.md`.
+
+| Commit message | Release while on 0.x |
+|---|---|
+| `fix: ...` or `perf: ...` | patch, 0.1.0 to 0.1.1 |
+| `feat: ...` | minor, 0.1.0 to 0.2.0 |
+| `feat!: ...` (breaking change) | minor, 0.1.0 to 0.2.0 |
+| `docs:`, `chore:`, `refactor:`, `test:`, `ci:`, `build:`, `style:` | none |
+
+On an up-to-date `main` with nothing uncommitted:
+
+```bash
+uv run semantic-release --noop version                       # preview, changes nothing
+GH_TOKEN=$(gh auth token) uv run semantic-release version    # commit, tag, push, GitHub release
+```

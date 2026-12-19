@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private home details (this repository is public)
+docs/local/
+
+# Frontend
+node_modules/
+/staticfiles/
