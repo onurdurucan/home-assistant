@@ -26,6 +26,7 @@ blueprint:
         entity:
           domain: scene
           multiple: true
+          reorder: true
     brightness_step:
       name: Brightness step per press (%)
       default: 20
@@ -99,10 +100,12 @@ actions:
             data:
               brightness_step_pct: "{{ -1 * ((step if command == 'down_press' else hold) | int) }}"
               transition: "{{ transition | float }}"
+      # ZHA calls the Hue button "off". off_press only arrives for single slow presses, while
+      # off_press_release arrives at once for every press, so quick presses all count.
       - alias: Hue button cycles scenes
         conditions:
           - condition: template
-            value_template: "{{ command == 'off_press' and scene_list | length > 0 }}"
+            value_template: "{{ command == 'off_press_release' and scene_list | length > 0 }}"
         sequence:
           - action: scene.turn_on
             target:

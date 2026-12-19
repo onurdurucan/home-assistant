@@ -1,0 +1,54 @@
+# Living room scenes, in the order the Hue button cycles through them.
+# light_1 and light_2 are the wall lights, one in each corner.
+# They are matched to real lights in docs/local/rooms.yaml.
+# Apply with: uv run scripts/apply_scenes.py living_room --apply
+# rgbww_color is red, green, blue, cool white, warm white.
+scenes:
+  - id: living_room_relax
+    name: Living Room Relax
+    icon: mdi:sofa
+    lights:  # soft warm white for the evening
+      light_1: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
+      light_2: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
+
+  - id: living_room_bright
+    name: Living Room Bright
+    icon: mdi:lightbulb-on
+    lights:  # full neutral white for guests, games and cleaning
+      light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
+      light_2: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
+
+  - id: living_room_movie
+    name: Living Room Movie
+    icon: mdi:movie-open
+    lights:  # dim deep blue, dark enough for the TV
+      light_1: {brightness: 50, color_mode: rgbww, rgbww_color: [30, 50, 255, 0, 0]}
+      light_2: {brightness: 50, color_mode: rgbww, rgbww_color: [30, 50, 255, 0, 0]}
+
+  - id: living_room_sunset
+    name: Living Room Sunset
+    icon: mdi:weather-sunset
+    lights:  # amber in one corner, coral pink in the other
+      light_1: {brightness: 160, color_mode: rgbww, rgbww_color: [255, 95, 0, 0, 20]}
+      light_2: {brightness: 140, color_mode: rgbww, rgbww_color: [255, 40, 60, 0, 10]}
+
+  - id: living_room_lavender
+    name: Living Room Lavender
+    icon: mdi:flower
+    lights:  # violet in one corner, soft blue in the other
+      light_1: {brightness: 130, color_mode: rgbww, rgbww_color: [150, 50, 255, 0, 20]}
+      light_2: {brightness: 120, color_mode: rgbww, rgbww_color: [50, 80, 255, 0, 20]}
+
+  - id: living_room_fireplace
+    name: Living Room Fireplace
+    icon: mdi:fireplace
+    lights:  # the lights' built-in flicker effect
+      light_1: {brightness: 110, effect: Fireplace}
+      light_2: {brightness: 110, effect: Fireplace}
+
+  - id: living_room_christmas
+    name: Living Room Christmas
+    icon: mdi:pine-tree
+    lights:  # red in one corner, green in the other
+      light_1: {brightness: 140, color_mode: rgbww, rgbww_color: [255, 0, 0, 0, 0]}
+      light_2: {brightness: 120, color_mode: rgbww, rgbww_color: [0, 255, 20, 0, 0]}

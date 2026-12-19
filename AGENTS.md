@@ -12,6 +12,11 @@ They belong in `docs/local/` or `.env`, which Git ignores.
 ## Where things are
 
 - `blueprints/automation/`: automation blueprints
+- `scenes/`: light scenes per room, in Hue button order, with placeholder light names
+- `scripts/apply_scenes.py`: sends the dimmer blueprint and a room's scenes to Home Assistant; previews unless given `--apply`
+- `scripts/rename_lights.py`: names WiZ devices `<room>_<location>_<code>` from `docs/local/lights.yaml`; previews
+  unless given `--apply`. Afterwards update `docs/local/rooms.yaml` and re-apply the room's scenes.
+- `docs/local/rooms.yaml`: matches scene light names to real lights and automations (private)
 - `config/`: Django settings and URLs
 - `core/`: the Django app
 - `frontend/src/pages/`: Vue pages, named as in `@inertia("Home")`

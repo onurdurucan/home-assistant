@@ -1,0 +1,53 @@
+# Bedroom scenes, in the order the Hue button cycles through them.
+# light_1 is the lamp on the bedside table; light_2 is the ceiling light.
+# They are matched to real lights in docs/local/rooms.yaml.
+# Apply with: uv run scripts/apply_scenes.py bedroom --apply
+scenes:
+  - id: bedroom_relax
+    name: Bedroom Relax
+    icon: mdi:sofa
+    lights:  # soft warm white for the evening
+      light_1: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
+      light_2: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
+
+  - id: bedroom_reading
+    name: Bedroom Reading
+    icon: mdi:book-open-variant
+    lights:  # bedside lamp only, warm white and bright enough to read by
+      light_1: {brightness: 190, color_mode: color_temp, color_temp_kelvin: 3000}
+      light_2: {state: "off"}
+
+  - id: bedroom_bright
+    name: Bedroom Bright
+    icon: mdi:lightbulb-on
+    lights:  # full neutral white for dressing and cleaning
+      light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
+      light_2: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
+
+  - id: bedroom_sunset
+    name: Bedroom Sunset
+    icon: mdi:weather-sunset
+    lights:  # amber on one side, coral pink on the other
+      light_1: {brightness: 150, color_mode: rgbw, rgbw_color: [255, 95, 0, 20]}
+      light_2: {brightness: 130, color_mode: rgbw, rgbw_color: [255, 40, 60, 10]}
+
+  - id: bedroom_lavender
+    name: Bedroom Lavender
+    icon: mdi:flower
+    lights:  # violet and soft blue
+      light_1: {brightness: 120, color_mode: rgbw, rgbw_color: [150, 50, 255, 20]}
+      light_2: {brightness: 110, color_mode: rgbw, rgbw_color: [50, 80, 255, 20]}
+
+  - id: bedroom_candlelight
+    name: Bedroom Candlelight
+    icon: mdi:candle
+    lights:  # the bulbs' built-in flicker effect
+      light_1: {brightness: 90, effect: Candlelight}
+      light_2: {brightness: 90, effect: Candlelight}
+
+  - id: bedroom_night
+    name: Bedroom Night
+    icon: mdi:weather-night
+    lights:  # one dim amber light; 26 is about 10%, the lowest these bulbs go
+      light_1: {brightness: 26, color_mode: rgbw, rgbw_color: [255, 80, 0, 0]}
+      light_2: {state: "off"}

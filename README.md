@@ -2,6 +2,26 @@
 
 Home Assistant blueprints, plus a Django, Vue and Inertia web app.
 
+## Light scenes
+
+The Hue button on a dimmer cycles through the scenes in `scenes/<room>.yaml`, in file order.
+
+```bash
+uv run scripts/apply_scenes.py bedroom            # preview
+uv run scripts/apply_scenes.py bedroom --apply    # save to Home Assistant
+```
+
+This needs `docs/local/rooms.yaml`, which is not in Git:
+
+```yaml
+bedroom:
+  area: bedroom
+  automation: "<id of the dimmer automation>"
+  lights:
+    light_1: light.example_one
+    light_2: light.example_two
+```
+
 ## Set up
 
 Needs [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer.
