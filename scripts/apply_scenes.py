@@ -5,7 +5,8 @@
 """Send the dimmer blueprint and one room's scenes from this repo to Home Assistant.
 
 Previews by default. Add --apply to make the changes. Scenes are saved, never turned on.
-Scenes this script made earlier that are no longer in the room's file are deleted.
+Scenes this script made earlier that are no longer in the room's file are deleted,
+unless another automation, script or scene uses them.
 """
 
 import argparse
@@ -113,6 +114,24 @@ def main():
         and state["attributes"]["id"] not in keep
     }
 
+    searches = [
+        {"type": "search/related", "item_type": "entity", "item_id": entity_id}
+        for entity_id in old.values()
+    ]
+    in_use = {}
+    for (scene_id, entity_id), related in zip(
+        list(old.items()), asyncio.run(websocket(*searches)), strict=True
+    ):
+        users = [
+            user
+            for kind in ("automation", "script", "scene")
+            for user in related.get(kind, [])
+            if user not in states or states[user]["attributes"].get("id") != room["automation"]
+        ]
+        if users:
+            in_use[entity_id] = users
+            del old[scene_id]
+
     automation_path = f"/api/config/automation/config/{room['automation']}"
     automation = rest(automation_path)
     blueprint_path = automation["use_blueprint"]["path"]
@@ -123,6 +142,8 @@ def main():
     for body in bodies[:-1]:
         print(f"  {body['name']}")
     print(f"Old scenes to delete: {', '.join(old.values()) or 'none'}")
+    for entity_id, users in in_use.items():
+        print(f"Old scene kept: {entity_id}, used by {', '.join(users)}")
     print(f"Lights that catch up when they reconnect: {len(room_lights)}")
     if not args.apply:
         print("Preview only. Add --apply to make these changes.")
