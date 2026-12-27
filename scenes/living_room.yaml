@@ -4,9 +4,10 @@
 # They are matched to real lights in docs/local/rooms.yaml.
 # Apply with: uv run scripts/apply_scenes.py living_room --apply
 # rgbww_color is red, green, blue, cool white, warm white. The spots use rgbw_color, with one white.
+# Five scenes, each with the main light (spots_a and spots_b) on, then off. Nothing else differs in a pair.
 scenes:
-  - id: living_room_relax
-    name: Living Room Relax
+  - id: living_room_relax_main_on
+    name: Living Room Relax (Main On)
     icon: mdi:sofa
     lights:  # soft warm white, with the spots lower than the walls
       light_1: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
@@ -14,8 +15,17 @@ scenes:
       spots_a: {brightness: 80, color_mode: color_temp, color_temp_kelvin: 2700}
       spots_b: {brightness: 80, color_mode: color_temp, color_temp_kelvin: 2700}
 
-  - id: living_room_bright
-    name: Living Room Bright
+  - id: living_room_relax_main_off
+    name: Living Room Relax (Main Off)
+    icon: mdi:sofa
+    lights:  # same, main light off
+      light_1: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
+      light_2: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
+      spots_a: {state: "off"}
+      spots_b: {state: "off"}
+
+  - id: living_room_bright_main_on
+    name: Living Room Bright (Main On)
     icon: mdi:lightbulb-on
     lights:  # full neutral white for guests, games and cleaning
       light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
@@ -23,44 +33,35 @@ scenes:
       spots_a: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
       spots_b: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
 
-  - id: living_room_cozy
-    name: Living Room Cozy
-    icon: mdi:lamp
-    lights:  # wall lights only, extra warm; spots off
-      light_1: {brightness: 120, color_mode: color_temp, color_temp_kelvin: 2200}
-      light_2: {brightness: 120, color_mode: color_temp, color_temp_kelvin: 2200}
+  - id: living_room_bright_main_off
+    name: Living Room Bright (Main Off)
+    icon: mdi:lightbulb-on
+    lights:  # same, main light off
+      light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
+      light_2: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
       spots_a: {state: "off"}
       spots_b: {state: "off"}
 
-  - id: living_room_dinner
-    name: Living Room Dinner
-    icon: mdi:silverware-fork-knife
-    lights:  # warm spots over a low wall glow
-      light_1: {brightness: 70, color_mode: color_temp, color_temp_kelvin: 2200}
-      light_2: {brightness: 70, color_mode: color_temp, color_temp_kelvin: 2200}
-      spots_a: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
-      spots_b: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
-
-  - id: living_room_spotlight
-    name: Living Room Spotlight
-    icon: mdi:spotlight-beam
-    lights:  # spots only, clear white; wall lights off
-      light_1: {state: "off"}
-      light_2: {state: "off"}
-      spots_a: {brightness: 200, color_mode: color_temp, color_temp_kelvin: 3500}
-      spots_b: {brightness: 200, color_mode: color_temp, color_temp_kelvin: 3500}
-
-  - id: living_room_movie
-    name: Living Room Movie
+  - id: living_room_movie_main_on
+    name: Living Room Movie (Main On)
     icon: mdi:movie-open
-    lights:  # dim deep blue, dark enough for the TV; spots off
+    lights:  # dim deep blue walls, with the spots at a low warm glow
+      light_1: {brightness: 50, color_mode: rgbww, rgbww_color: [30, 50, 255, 0, 0]}
+      light_2: {brightness: 50, color_mode: rgbww, rgbww_color: [30, 50, 255, 0, 0]}
+      spots_a: {brightness: 26, color_mode: color_temp, color_temp_kelvin: 2700}
+      spots_b: {brightness: 26, color_mode: color_temp, color_temp_kelvin: 2700}
+
+  - id: living_room_movie_main_off
+    name: Living Room Movie (Main Off)
+    icon: mdi:movie-open
+    lights:  # same, main light off
       light_1: {brightness: 50, color_mode: rgbww, rgbww_color: [30, 50, 255, 0, 0]}
       light_2: {brightness: 50, color_mode: rgbww, rgbww_color: [30, 50, 255, 0, 0]}
       spots_a: {state: "off"}
       spots_b: {state: "off"}
 
-  - id: living_room_sunset
-    name: Living Room Sunset
+  - id: living_room_sunset_main_on
+    name: Living Room Sunset (Main On)
     icon: mdi:weather-sunset
     lights:  # amber and coral pink
       light_1: {brightness: 160, color_mode: rgbww, rgbww_color: [255, 95, 0, 0, 20]}
@@ -68,8 +69,17 @@ scenes:
       spots_a: {brightness: 80, color_mode: rgbw, rgbw_color: [255, 95, 0, 20]}
       spots_b: {brightness: 70, color_mode: rgbw, rgbw_color: [255, 40, 60, 10]}
 
-  - id: living_room_lavender
-    name: Living Room Lavender
+  - id: living_room_sunset_main_off
+    name: Living Room Sunset (Main Off)
+    icon: mdi:weather-sunset
+    lights:  # same, main light off
+      light_1: {brightness: 160, color_mode: rgbww, rgbww_color: [255, 95, 0, 0, 20]}
+      light_2: {brightness: 140, color_mode: rgbww, rgbww_color: [255, 40, 60, 0, 10]}
+      spots_a: {state: "off"}
+      spots_b: {state: "off"}
+
+  - id: living_room_lavender_main_on
+    name: Living Room Lavender (Main On)
     icon: mdi:flower
     lights:  # violet and soft blue
       light_1: {brightness: 130, color_mode: rgbww, rgbww_color: [150, 50, 255, 0, 20]}
@@ -77,20 +87,11 @@ scenes:
       spots_a: {brightness: 70, color_mode: rgbw, rgbw_color: [150, 50, 255, 20]}
       spots_b: {brightness: 60, color_mode: rgbw, rgbw_color: [50, 80, 255, 20]}
 
-  - id: living_room_fireplace
-    name: Living Room Fireplace
-    icon: mdi:fireplace
-    lights:  # flickering walls; spots off so the flicker shows
-      light_1: {brightness: 110, effect: Fireplace}
-      light_2: {brightness: 110, effect: Fireplace}
+  - id: living_room_lavender_main_off
+    name: Living Room Lavender (Main Off)
+    icon: mdi:flower
+    lights:  # same, main light off
+      light_1: {brightness: 130, color_mode: rgbww, rgbww_color: [150, 50, 255, 0, 20]}
+      light_2: {brightness: 120, color_mode: rgbww, rgbww_color: [50, 80, 255, 0, 20]}
       spots_a: {state: "off"}
       spots_b: {state: "off"}
-
-  - id: living_room_christmas
-    name: Living Room Christmas
-    icon: mdi:pine-tree
-    lights:  # red and green
-      light_1: {brightness: 140, color_mode: rgbww, rgbww_color: [255, 0, 0, 0, 0]}
-      light_2: {brightness: 120, color_mode: rgbww, rgbww_color: [0, 255, 20, 0, 0]}
-      spots_a: {brightness: 80, color_mode: rgbw, rgbw_color: [255, 0, 0, 0]}
-      spots_b: {brightness: 70, color_mode: rgbw, rgbw_color: [0, 255, 20, 0]}

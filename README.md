@@ -5,6 +5,8 @@ Home Assistant blueprints, plus a Django, Vue and Inertia web app.
 ## Light scenes
 
 The Hue button on a dimmer cycles through the scenes in `scenes/<room>.yaml`, in file order.
+Each room has five scenes, and each scene has two versions: main light on, then main light off.
+Applying also deletes the room's older scenes that are no longer in the file.
 
 ```bash
 uv run scripts/apply_scenes.py bedroom            # preview

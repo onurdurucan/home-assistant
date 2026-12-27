@@ -2,73 +2,74 @@
 # light_1 is the lamp on the bedside table; light_2 is the ceiling light.
 # They are matched to real lights in docs/local/rooms.yaml.
 # Apply with: uv run scripts/apply_scenes.py bedroom --apply
+# Five scenes, each with the main light (light_2) on, then off. Nothing else differs in a pair.
 scenes:
-  - id: bedroom_relax
-    name: Bedroom Relax
+  - id: bedroom_relax_main_on
+    name: Bedroom Relax (Main On)
     icon: mdi:sofa
     lights:  # soft warm white for the evening
       light_1: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
       light_2: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
 
-  - id: bedroom_reading
-    name: Bedroom Reading
-    icon: mdi:book-open-variant
-    lights:  # bedside lamp only, warm white and bright enough to read by
-      light_1: {brightness: 190, color_mode: color_temp, color_temp_kelvin: 3000}
+  - id: bedroom_relax_main_off
+    name: Bedroom Relax (Main Off)
+    icon: mdi:sofa
+    lights:  # same, main light off
+      light_1: {brightness: 150, color_mode: color_temp, color_temp_kelvin: 2700}
       light_2: {state: "off"}
 
-  - id: bedroom_bright
-    name: Bedroom Bright
+  - id: bedroom_bright_main_on
+    name: Bedroom Bright (Main On)
     icon: mdi:lightbulb-on
-    lights:  # full neutral white for dressing and cleaning
+    lights:  # full neutral white; with the ceiling off, a reading light
       light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
       light_2: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
 
-  - id: bedroom_morning
-    name: Bedroom Morning
-    icon: mdi:weather-sunset-up
-    lights:  # gentle warm start, brighter from the ceiling
-      light_1: {brightness: 110, color_mode: color_temp, color_temp_kelvin: 2700}
-      light_2: {brightness: 160, color_mode: color_temp, color_temp_kelvin: 3200}
-
-  - id: bedroom_tv
-    name: Bedroom TV
-    icon: mdi:television
-    lights:  # dim blue bedside lamp only; ceiling off
-      light_1: {brightness: 50, color_mode: rgbw, rgbw_color: [30, 50, 255, 0]}
+  - id: bedroom_bright_main_off
+    name: Bedroom Bright (Main Off)
+    icon: mdi:lightbulb-on
+    lights:  # same, main light off
+      light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
       light_2: {state: "off"}
 
-  - id: bedroom_sunset
-    name: Bedroom Sunset
+  - id: bedroom_sunset_main_on
+    name: Bedroom Sunset (Main On)
     icon: mdi:weather-sunset
-    lights:  # amber on one side, coral pink on the other
+    lights:  # amber lamp, coral pink ceiling
       light_1: {brightness: 150, color_mode: rgbw, rgbw_color: [255, 95, 0, 20]}
       light_2: {brightness: 130, color_mode: rgbw, rgbw_color: [255, 40, 60, 10]}
 
-  - id: bedroom_lavender
-    name: Bedroom Lavender
+  - id: bedroom_sunset_main_off
+    name: Bedroom Sunset (Main Off)
+    icon: mdi:weather-sunset
+    lights:  # same, main light off
+      light_1: {brightness: 150, color_mode: rgbw, rgbw_color: [255, 95, 0, 20]}
+      light_2: {state: "off"}
+
+  - id: bedroom_lavender_main_on
+    name: Bedroom Lavender (Main On)
     icon: mdi:flower
-    lights:  # violet and soft blue
+    lights:  # violet lamp, soft blue ceiling
       light_1: {brightness: 120, color_mode: rgbw, rgbw_color: [150, 50, 255, 20]}
       light_2: {brightness: 110, color_mode: rgbw, rgbw_color: [50, 80, 255, 20]}
 
-  - id: bedroom_ocean
-    name: Bedroom Ocean
-    icon: mdi:waves
-    lights:  # turquoise and deep blue
-      light_1: {brightness: 120, color_mode: rgbw, rgbw_color: [0, 200, 180, 10]}
-      light_2: {brightness: 100, color_mode: rgbw, rgbw_color: [0, 70, 255, 10]}
+  - id: bedroom_lavender_main_off
+    name: Bedroom Lavender (Main Off)
+    icon: mdi:flower
+    lights:  # same, main light off
+      light_1: {brightness: 120, color_mode: rgbw, rgbw_color: [150, 50, 255, 20]}
+      light_2: {state: "off"}
 
-  - id: bedroom_candlelight
-    name: Bedroom Candlelight
-    icon: mdi:candle
-    lights:  # the bulbs' built-in flicker effect
-      light_1: {brightness: 90, effect: Candlelight}
-      light_2: {brightness: 90, effect: Candlelight}
-
-  - id: bedroom_night
-    name: Bedroom Night
+  - id: bedroom_night_main_on
+    name: Bedroom Night (Main On)
     icon: mdi:weather-night
-    lights:  # one dim amber light; 26 is about 10%, the lowest these bulbs go
+    lights:  # dim amber; 26 is about 10%, the lowest these bulbs go
+      light_1: {brightness: 26, color_mode: rgbw, rgbw_color: [255, 80, 0, 0]}
+      light_2: {brightness: 26, color_mode: rgbw, rgbw_color: [255, 80, 0, 0]}
+
+  - id: bedroom_night_main_off
+    name: Bedroom Night (Main Off)
+    icon: mdi:weather-night
+    lights:  # same, main light off
       light_1: {brightness: 26, color_mode: rgbw, rgbw_color: [255, 80, 0, 0]}
       light_2: {state: "off"}

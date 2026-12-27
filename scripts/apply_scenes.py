@@ -5,6 +5,7 @@
 """Send the dimmer blueprint and one room's scenes from this repo to Home Assistant.
 
 Previews by default. Add --apply to make the changes. Scenes are saved, never turned on.
+Scenes this script made earlier that are no longer in the room's file are deleted.
 """
 
 import argparse
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BLUEPRINT = ROOT / "blueprints/automation/hue_dimmer_switch_control.yaml"
 
 
-def rest(path, body=None):
+def rest(path, body=None, method=None):
     request = urllib.request.Request(
         os.environ["HA_URL"].rstrip("/") + path,
         data=None if body is None else json.dumps(body).encode(),
@@ -32,6 +33,7 @@ def rest(path, body=None):
             "Authorization": f"Bearer {os.environ['HA_TOKEN']}",
             "Content-Type": "application/json",
         },
+        method=method,
     )
     with urllib.request.urlopen(request, timeout=20) as response:
         return json.load(response)
@@ -101,6 +103,16 @@ def main():
             if "effect" in light and light["effect"] not in effects:
                 sys.exit(f"{entity_id} has no effect called {light['effect']}.")
 
+    # Scenes made in the Home Assistant app have numeric ids, so they never match the room name.
+    keep = {body["id"] for body in bodies}
+    old = {
+        state["attributes"]["id"]: entity_id
+        for entity_id, state in states.items()
+        if entity_id.startswith("scene.")
+        and str(state["attributes"].get("id", "")).startswith(f"{args.room}_")
+        and state["attributes"]["id"] not in keep
+    }
+
     automation_path = f"/api/config/automation/config/{room['automation']}"
     automation = rest(automation_path)
     blueprint_path = automation["use_blueprint"]["path"]
@@ -110,6 +122,7 @@ def main():
     print("Scenes to set, in order:")
     for body in bodies[:-1]:
         print(f"  {body['name']}")
+    print(f"Old scenes to delete: {', '.join(old.values()) or 'none'}")
     print(f"Lights that catch up when they reconnect: {len(room_lights)}")
     if not args.apply:
         print("Preview only. Add --apply to make these changes.")
@@ -152,6 +165,9 @@ def main():
         scenes=scene_ids[:-1], off_scene=scene_ids[-1:], synced_lights=room_lights
     )
     rest(automation_path, automation)
+    # Last, so the button never points at a deleted scene.
+    for scene_id in old:
+        rest(f"/api/config/scene/config/{scene_id}", method="DELETE")
     print(f"Applied: {', '.join(scene_ids)}")
 
 
