@@ -20,7 +20,23 @@ bedroom:
   lights:
     light_1: light.example_one
     light_2: light.example_two
+    spots_a: [light.example_three, light.example_four]    # a name can stand for several lights
 ```
+
+The script also adds an "Off" scene per room. With it, a light that was still connecting to Wi-Fi
+when a button was pressed follows that press once it is back.
+
+## Backup copies
+
+`scripts/copy_backups.py` copies Home Assistant's newest 3 automatic backups to `HA_BACKUP_DIR` in
+`.env` and deletes its older copies. It runs in WSL and writes through Windows.
+
+```bash
+uv run scripts/copy_backups.py
+```
+
+`scripts/copy_backups_daily.sh` is for a daily Windows scheduled task. It retries and logs to
+`docs/local/copy-backups.log`.
 
 ## Set up
 

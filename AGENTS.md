@@ -16,6 +16,8 @@ They belong in `docs/local/` or `.env`, which Git ignores.
 - `scripts/apply_scenes.py`: sends the dimmer blueprint and a room's scenes to Home Assistant; previews unless given `--apply`
 - `scripts/rename_lights.py`: names WiZ devices `<room>_<location>_<code>` from `docs/local/lights.yaml`; previews
   unless given `--apply`. Afterwards update `docs/local/rooms.yaml` and re-apply the room's scenes.
+- `scripts/copy_backups.py`: copies the newest 3 Home Assistant backups to a Windows folder; run daily by a
+  Windows scheduled task through `copy_backups_daily.sh`
 - `docs/local/rooms.yaml`: matches scene light names to real lights and automations (private)
 - `config/`: Django settings and URLs
 - `core/`: the Django app

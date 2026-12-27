@@ -2,8 +2,9 @@ blueprint:
   name: Hue Dimmer Switch v2 (ZHA)
   description: >
     Philips Hue Dimmer Switch RWL022 paired through ZHA. Power button
-    toggles the lights, up/down change brightness (hold repeats), and the
-    Hue button cycles through your chosen scenes.
+    turns the whole room off, or back on in its last scene. Up/down change
+    brightness (hold repeats), and the Hue button cycles through your chosen
+    scenes. Lights that connect late can catch up with the room.
   domain: automation
   input:
     remote_device:
@@ -27,6 +28,36 @@ blueprint:
           domain: scene
           multiple: true
           reorder: true
+    synced_lights:
+      name: Lights that catch up
+      description: >
+        When one of these reconnects, it follows the last button press or joins the
+        scene the room is in. Leave empty to disable.
+      default: []
+      selector:
+        entity:
+          domain: light
+          multiple: true
+    off_scene:
+      name: Off scene
+      description: >
+        A scene with every light off. It records when the room was turned off, so lights
+        that were still connecting can be turned off too.
+      default: []
+      selector:
+        entity:
+          domain: scene
+          multiple: true
+    sync_window:
+      name: Follow a button press for (seconds)
+      description: How long after a button press a reconnecting light still obeys it.
+      default: 120
+      selector:
+        number:
+          min: 10
+          max: 600
+          step: 10
+          mode: slider
     brightness_step:
       name: Brightness step per press (%)
       default: 20
@@ -56,66 +87,184 @@ blueprint:
           mode: slider
 
 mode: queued
-max: 10
+max: 30
+
+triggers:
+  - trigger: event
+    id: button
+    event_type: zha_event
+    event_data:
+      device_id: !input remote_device
+  # The short wait lets lights that return together be handled together.
+  - trigger: state
+    id: reconnected
+    entity_id: !input synced_lights
+    from: unavailable
+    to: ["on", "off"]
+    for:
+      seconds: 2
 
 variables:
   step: !input brightness_step
   hold: !input hold_step
   transition: !input transition_time
   scene_list: !input scenes
-  command: "{{ trigger.event.data.command }}"
-
-triggers:
-  - trigger: event
-    event_type: zha_event
-    event_data:
-      device_id: !input remote_device
+  off_scenes: !input off_scene
+  window: !input sync_window
+  target_input: !input target_lights
+  # Lowest brightness that dimming goes to (10%). Going below it would turn lights off one by one.
+  floor: 26
+  command: "{{ trigger.event.data.command if trigger.id == 'button' else '' }}"
+  lights: >-
+    {%- set ns = namespace(ids=[]) -%}
+    {%- macro as_list(key) -%}
+      {%- set v = target_input.get(key, []) -%}
+      {{ ([v] if v is string else v) | to_json }}
+    {%- endmacro -%}
+    {%- set ns.ids = as_list('entity_id') | from_json -%}
+    {%- for i in as_list('device_id') | from_json -%}
+      {%- set ns.ids = ns.ids + device_entities(i) -%}
+    {%- endfor -%}
+    {%- for i in as_list('area_id') | from_json -%}
+      {%- set ns.ids = ns.ids + area_entities(i) -%}
+    {%- endfor -%}
+    {%- for i in as_list('label_id') | from_json -%}
+      {%- set ns.ids = ns.ids + label_entities(i) -%}
+    {%- endfor -%}
+    {%- for i in as_list('floor_id') | from_json -%}
+      {%- for a in floor_areas(i) -%}
+        {%- set ns.ids = ns.ids + area_entities(a) -%}
+      {%- endfor -%}
+    {%- endfor -%}
+    {{ ns.ids | select('match', 'light[.]') | unique | list }}
+  lights_on: "{{ lights | select('is_state', 'on') | list }}"
+  # A scene's state is the time it was last turned on, so the newest is the current one.
+  last_index: >-
+    {%- set ns = namespace(idx=-1, latest='') -%}
+    {%- for s in scene_list -%}
+      {%- set st = states(s) -%}
+      {%- if st not in ['unknown', 'unavailable'] and st > ns.latest -%}
+        {%- set ns.latest = st -%}
+        {%- set ns.idx = loop.index0 -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ ns.idx }}
+  current_scene: "{{ scene_list[[last_index, 0] | max] if scene_list else '' }}"
+  scene_time: "{{ as_timestamp(states(current_scene), 0) if current_scene else 0 }}"
+  off_time: "{{ as_timestamp(states(off_scenes[0]), 0) if off_scenes else 0 }}"
 
 actions:
   - choose:
-      - alias: Power button toggles
+      - alias: A light reconnected
         conditions:
-          - condition: template
-            value_template: "{{ command == 'on_press' }}"
+          - condition: trigger
+            id: reconnected
         sequence:
-          - action: light.toggle
+          - variables:
+              pressed_recently: "{{ now().timestamp() - ([scene_time, off_time] | max) < window }}"
+              # Lights that were on well before this one returned, so not just powered up with it.
+              room_in_use: >-
+                {%- set ns = namespace(found=false) -%}
+                {%- for l in lights_on if l != trigger.entity_id -%}
+                  {%- if now().timestamp() - states[l].last_changed.timestamp() > window -%}
+                    {%- set ns.found = true -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {{ ns.found }}
+          - choose:
+              - alias: The room was just turned off
+                conditions: "{{ off_time > scene_time and pressed_recently }}"
+                sequence:
+                  - action: light.turn_off
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+              # Skipped if the scene was already applied after this light came back.
+              - alias: The room is in a scene
+                conditions: >-
+                  {{ scene_time > off_time and (pressed_recently or room_in_use)
+                     and scene_time < trigger.to_state.last_changed.timestamp() }}
+                sequence:
+                  - action: scene.turn_on
+                    continue_on_error: true
+                    target:
+                      entity_id: "{{ current_scene }}"
+      # One decision for the whole room, so lights never swap. If no light is connected yet,
+      # they were probably just powered on at the wall, so the press means off.
+      - alias: Power button turns the room off
+        conditions: >-
+          {{ command == 'on_press' and
+             (lights_on | length > 0 or lights | reject('is_state', 'unavailable') | list | length == 0) }}
+        sequence:
+          - action: light.turn_off
+            continue_on_error: true
             target: !input target_lights
+          - if: "{{ off_scenes | length > 0 }}"
+            then:
+              - action: scene.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ off_scenes[0] }}"
+      - alias: Power button or brightness up turns the room on
+        conditions: "{{ command in ['on_press', 'up_press'] and lights_on | length == 0 }}"
+        sequence:
+          - if: "{{ scene_list | length > 0 }}"
+            then:
+              - action: scene.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ current_scene }}"
+            else:
+              - action: light.turn_on
+                target: !input target_lights
+      # Only lights that are on, so lights that a scene keeps off stay off.
       - alias: Brightness up
-        conditions:
-          - condition: template
-            value_template: "{{ command in ['up_press', 'up_hold'] }}"
+        conditions: "{{ command in ['up_press', 'up_hold'] and lights_on | length > 0 }}"
         sequence:
           - action: light.turn_on
-            target: !input target_lights
+            continue_on_error: true
+            target:
+              entity_id: "{{ lights_on }}"
             data:
               brightness_step_pct: "{{ (step if command == 'up_press' else hold) | int }}"
               transition: "{{ transition | float }}"
       - alias: Brightness down
-        conditions:
-          - condition: template
-            value_template: "{{ command in ['down_press', 'down_hold'] }}"
+        conditions: "{{ command in ['down_press', 'down_hold'] and lights_on | length > 0 }}"
         sequence:
-          - action: light.turn_on
-            target: !input target_lights
-            data:
-              brightness_step_pct: "{{ -1 * ((step if command == 'down_press' else hold) | int) }}"
-              transition: "{{ transition | float }}"
+          - variables:
+              amount: "{{ (step if command == 'down_press' else hold) | int }}"
+              at_floor: >-
+                {%- set ns = namespace(ids=[]) -%}
+                {%- for l in lights_on -%}
+                  {%- if state_attr(l, 'brightness') | int(255) - amount * 2.55 <= floor -%}
+                    {%- set ns.ids = ns.ids + [l] -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {{ ns.ids }}
+              above_floor: "{{ lights_on | reject('in', at_floor) | list }}"
+          - if: "{{ above_floor | length > 0 }}"
+            then:
+              - action: light.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ above_floor }}"
+                data:
+                  brightness_step_pct: "{{ -1 * amount }}"
+                  transition: "{{ transition | float }}"
+          - if: "{{ at_floor | length > 0 }}"
+            then:
+              - action: light.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ at_floor }}"
+                data:
+                  brightness: "{{ floor }}"
+                  transition: "{{ transition | float }}"
       # ZHA calls the Hue button "off". off_press only arrives for single slow presses, while
       # off_press_release arrives at once for every press, so quick presses all count.
       - alias: Hue button cycles scenes
-        conditions:
-          - condition: template
-            value_template: "{{ command == 'off_press_release' and scene_list | length > 0 }}"
+        conditions: "{{ command == 'off_press_release' and scene_list | length > 0 }}"
         sequence:
           - action: scene.turn_on
+            continue_on_error: true
             target:
-              entity_id: >-
-                {%- set ns = namespace(idx=-1, latest='') -%}
-                {%- for s in scene_list -%}
-                  {%- set st = states(s) -%}
-                  {%- if st not in ['unknown', 'unavailable'] and st > ns.latest -%}
-                    {%- set ns.latest = st -%}
-                    {%- set ns.idx = loop.index0 -%}
-                  {%- endif -%}
-                {%- endfor -%}
-                {{ scene_list[(ns.idx + 1) % (scene_list | length)] }}
+              entity_id: "{{ scene_list[(last_index + 1) % (scene_list | length)] }}"

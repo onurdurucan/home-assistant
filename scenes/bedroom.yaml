@@ -24,6 +24,20 @@ scenes:
       light_1: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
       light_2: {brightness: 255, color_mode: color_temp, color_temp_kelvin: 4000}
 
+  - id: bedroom_morning
+    name: Bedroom Morning
+    icon: mdi:weather-sunset-up
+    lights:  # gentle warm start, brighter from the ceiling
+      light_1: {brightness: 110, color_mode: color_temp, color_temp_kelvin: 2700}
+      light_2: {brightness: 160, color_mode: color_temp, color_temp_kelvin: 3200}
+
+  - id: bedroom_tv
+    name: Bedroom TV
+    icon: mdi:television
+    lights:  # dim blue bedside lamp only; ceiling off
+      light_1: {brightness: 50, color_mode: rgbw, rgbw_color: [30, 50, 255, 0]}
+      light_2: {state: "off"}
+
   - id: bedroom_sunset
     name: Bedroom Sunset
     icon: mdi:weather-sunset
@@ -37,6 +51,13 @@ scenes:
     lights:  # violet and soft blue
       light_1: {brightness: 120, color_mode: rgbw, rgbw_color: [150, 50, 255, 20]}
       light_2: {brightness: 110, color_mode: rgbw, rgbw_color: [50, 80, 255, 20]}
+
+  - id: bedroom_ocean
+    name: Bedroom Ocean
+    icon: mdi:waves
+    lights:  # turquoise and deep blue
+      light_1: {brightness: 120, color_mode: rgbw, rgbw_color: [0, 200, 180, 10]}
+      light_2: {brightness: 100, color_mode: rgbw, rgbw_color: [0, 70, 255, 10]}
 
   - id: bedroom_candlelight
     name: Bedroom Candlelight

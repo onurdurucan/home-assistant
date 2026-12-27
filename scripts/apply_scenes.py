@@ -12,6 +12,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -53,8 +54,16 @@ async def websocket(*commands):
         return results
 
 
+def as_list(value):
+    return [value] if isinstance(value, str) else value
+
+
 def scene_body(scene, lights):
-    entities = {lights[name]: {"state": "on", **light} for name, light in scene["lights"].items()}
+    entities = {
+        entity_id: {"state": "on", **light}
+        for name, light in scene["lights"].items()
+        for entity_id in as_list(lights[name])
+    }
     return {
         "id": scene["id"],
         "name": scene["name"],
@@ -73,7 +82,15 @@ def main():
     load_dotenv(ROOT / ".env")
     room = yaml.safe_load((ROOT / "docs/local/rooms.yaml").read_text())[args.room]
     scenes = yaml.safe_load((ROOT / f"scenes/{args.room}.yaml").read_text())["scenes"]
-    bodies = [scene_body(scene, room["lights"]) for scene in scenes]
+    # Not in the Hue button's list. The Power button uses it to record that the room is off.
+    off = {
+        "id": f"{args.room}_off",
+        "name": f"{args.room.replace('_', ' ').title()} Off",
+        "icon": "mdi:lightbulb-off",
+        "lights": {name: {"state": "off"} for name in room["lights"]},
+    }
+    bodies = [scene_body(scene, room["lights"]) for scene in [*scenes, off]]
+    room_lights = list(bodies[-1]["entities"])
 
     states = {state["entity_id"]: state for state in rest("/api/states")}
     for body in bodies:
@@ -91,18 +108,27 @@ def main():
     print(f"Blueprint:  {blueprint_path}")
     print(f"Scenes now: {automation['use_blueprint']['input'].get('scenes', [])}")
     print("Scenes to set, in order:")
-    for body in bodies:
+    for body in bodies[:-1]:
         print(f"  {body['name']}")
+    print(f"Lights that catch up when they reconnect: {len(room_lights)}")
     if not args.apply:
         print("Preview only. Add --apply to make these changes.")
         return
 
     for body in bodies:
         rest(f"/api/config/scene/config/{body['id']}", body)
-    registry = asyncio.run(websocket({"type": "config/entity_registry/list"}))[0]
-    found = {
-        e["unique_id"]: e["entity_id"] for e in registry if e["entity_id"].startswith("scene.")
-    }
+    # Home Assistant takes a moment to register new scenes.
+    for _ in range(20):
+        registry = asyncio.run(websocket({"type": "config/entity_registry/list"}))[0]
+        found = {
+            e["unique_id"]: e["entity_id"] for e in registry if e["entity_id"].startswith("scene.")
+        }
+        missing = [body["id"] for body in bodies if body["id"] not in found]
+        if not missing:
+            break
+        time.sleep(0.5)
+    else:
+        sys.exit(f"Scenes saved but not registered: {', '.join(missing)}. Run this again.")
     scene_ids = [found[body["id"]] for body in bodies]
 
     installed = asyncio.run(websocket({"type": "blueprint/list", "domain": "automation"}))[0]
@@ -122,7 +148,9 @@ def main():
     ]
     asyncio.run(websocket(save, *set_area))
 
-    automation["use_blueprint"]["input"]["scenes"] = scene_ids
+    automation["use_blueprint"]["input"].update(
+        scenes=scene_ids[:-1], off_scene=scene_ids[-1:], synced_lights=room_lights
+    )
     rest(automation_path, automation)
     print(f"Applied: {', '.join(scene_ids)}")
 
